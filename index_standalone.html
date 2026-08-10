@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Codelingo - Aprenda Programando!</title>
+  
+  <!-- Web Dependencies (React, ReactDOM, Babel, Tailwind, Lucide Icons) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+            display: ['"Space Grotesk"', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .bg-grid-white {
+        background-size: 30px 30px;
+        background-image: linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+                          linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+      }
+    }
+    
+    /* Elegant scrolling transitions */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #05070a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="bg-[#05070a] text-slate-200 font-sans relative overflow-x-hidden min-h-screen bg-grid-white">
+
+  <!-- React Mount Point -->
+  <div id="root"></div>
+
+  <!-- React TSX Code Compiler -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // ==========================================
+    // 1. SOUND EFFECTS ENGINE (Web Audio API)
+    // ==========================================
+    const SoundEffects = {
+      active: true,
+      toggleSound() {
+        this.active = !this.active;
+        return this.active;
+      },
+      playTone(freq, type, duration, gainVal = 0.1) {
+        if (!this.active) return;
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          const ctx = new AudioContextClass();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start();
+          osc.stop(ctx.currentTime + duration);
+        } catch (e) {
+          console.warn("Sons bloqueados pelo navegador.", e);
+        }
+      },
+      playSuccess() {
+        this.playTone(523.25, "sine", 0.15, 0.1);
+        setTimeout(() => this.playTone(659.25, "sine", 0.25, 0.1), 100);
+      },
+      playError() {
+        this.playTone(180, "triangle", 0.3, 0.15);
+        setTimeout(() => this.playTone(140, "triangle", 0.3, 0.15), 85);
+      },
+      playStreak() {
+        this.playTone(440, "sine", 0.08, 0.1);
+        setTimeout(() => this.playTone(554, "sine", 0.08, 0.1), 60);
+        setTimeout(() => this.playTone(659, "sine", 0.18, 0.1), 120);
+      },
+      playLevelUp() {
+        const notes = [261.63, 329.63, 392.00, 523.25];
+        notes.forEach((freq, idx) => {
+          setTimeout(() => this.playTone(freq, "triangle", 0.3, 0.1), idx * 100);
+        });
+      }
+    };
+
+    // ==========================================
+    // 2. DATASETS (Tracks, Quizzes, Achievements)
+    // ==========================================
+    const TRACKS = [
+      {
+        id: "javascript",
+        name: "JavaScript",
+        color: "from-amber-405 to-yellow-600",
+        accentColor: "bg-amber-500",
+        textColor: "text-amber-500",
+        description: "Domine a linguagem de programação que faz a web ganhar vida, de variáveis simples a condicionais lógicas.",
+        modules: [
+          {
+            id: "js_m1",
+            title: "Módulo 1: Variáveis e Saídas",
+            description: "Introdução à sintaxe básica, exibindo dados e guardando valores.",
+            lessons: [
+              {
+                id: "js_m1_l1",
+                title: "Começando com console.log e let",
+                description: "Aprenda a exibir dados na sua tela de forma muito simples.",
+                exercises: [
+                  {
+                    id: "js_e1",
+                    type: "multiple_choice",
+                    title: "Escrita de Logs",
+                    question: "Qual comando nativo em JavaScript é usado para imprimir mensagens/textos no painel de depuração?",
+                    options: [
+                      "print('Olá Mundo')",
+                      "console.log('Olá Mundo')",
+                      "system.out.print('Olá')",
+                      "echo('Olá')"
+                    ],
+                    correctAnswer: "1",
+                    explanation: "O console.log() é o padrão industrial para imprimir mensagens de debug no Javascript.",
+                    points: 10
+                  },
+                  {
+                    id: "js_e2",
+                    type: "fill_blank",
+                    title: "Declarando Variáveis",
+                    question: "Preencha a lacuna para criar uma variável chamada 'nome' que guarde o texto 'Ana'.",
+                    codeSnippet: "___ nome = \"Ana\";\nconsole.log(nome);",
+                    correctAnswer: "let",
+                    explanation: "Usamos 'let' para declarar variáveis mutáveis no JavaScript moderno.",
+                    points: 15
+                  },
+                  {
+                    id: "js_e3",
+                    type: "drag_arrange",
+                    title: "Quebra-Cabeça Lógico",
+                    question: "Ordene os blocos de código para criar a variável, somar 5 a ela e exibir o resultado.",
+                    dragParts: [
+                      "let saldo = 10;",
+                      "saldo = saldo + 5;",
+                      "console.log(saldo);"
+                    ],
+                    correctAnswer: "0,1,2",
+                    explanation: "Primeiro instanciamos com let, adicionamos 5 ao valor atual, e encerramos imprimindo o saldo.",
+                    points: 20
+                  }
+                ]
+              },
+              {
+                id: "js_m1_l2",
+                title: "Caminhos Condicionais (If e Else)",
+                description: "Familiarize-se com caminhos alternativos dependendo de condições.",
+                exercises: [
+                  {
+                    id: "js_e4",
+                    type: "output",
+                    title: "Resultado de Log",
+                    question: "Digite exatamente qual será a saída impressa no console por este fluxo condicional:",
+                    codeSnippet: "let idade = 20;\nif (idade >= 18) {\n  console.log(\"Liberado\");\n} else {\n  console.log(\"Bloqueado\");\n}",
+                    correctAnswer: "Liberado",
+                    explanation: "Como 20 é maior ou igual a 18, a primeira cláusula do if é executada, gerando o texto 'Liberado'.",
+                    points: 15
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "python",
+        name: "Python",
+        color: "from-blue-500 to-indigo-600",
+        accentColor: "bg-blue-500",
+        textColor: "text-blue-500",
+        description: "Estude o queridinho da Inteligência Artificial: conciso, limpo, poderoso e de digitação fluida.",
+        modules: [
+          {
+            id: "py_m1",
+            title: "Módulo 1: Sintaxe Pythonica básica",
+            description: "Escreva comandos rápidos de forma direta sem parênteses extras ou ponto-e-vírgula.",
+            lessons: [
+              {
+                id: "py_m1_l1",
+                title: "Exibição de Valores",
+                description: "Aprenda a estruturar variáveis e a função print()",
+                exercises: [
+                  {
+                    id: "py_e1",
+                    type: "multiple_choice",
+                    title: "Printe clássico",
+                    question: "Como exibir uma mensagem de texto simples no console em Python?",
+                    options: [
+                      "console.log('Olá')",
+                      "print('Olá')",
+                      "system.print('Olá')",
+                      "printf('Olá')"
+                    ],
+                    correctAnswer: "1",
+                    explanation: "A instrução nativa no Python é a função 'print(conteudo)'.",
+                    points: 10
+                  },
+                  {
+                    id: "py_e2",
+                    type: "fill_blank",
+                    title: "Declaração Rápida",
+                    question: "Preencha com o operador correto para associar o número 50 à variável 'limite' em Python.",
+                    codeSnippet: "limite ___ 50\nprint(limite)",
+                    correctAnswer: "=",
+                    explanation: "O caractere '=' único faz atribuição direta no Python, criando a variável automaticamente.",
+                    points: 15
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "html_css",
+        name: "HTML e CSS",
+        color: "from-rose-400 to-orange-500",
+        accentColor: "bg-rose-500",
+        textColor: "text-rose-500",
+        description: "Monte o chassi dos sites de internet e customize cores, tamanhos de borda e respiros visuais.",
+        modules: [
+          {
+            id: "html_m1",
+            title: "Módulo 1: Web Concreta",
+            description: "Crie tags estritas de cabeçalho e estilize margin e padding.",
+            lessons: [
+              {
+                id: "html_m1_l1",
+                title: "Tags de Relevância",
+                description: "Aprenda sobre títulos principais e parágrafos de texto.",
+                exercises: [
+                  {
+                    id: "html_e1",
+                    type: "multiple_choice",
+                    title: "O Ponto Mais Alto",
+                    question: "Qual tag HTML define o título de página mais importante e de maior impacto visual?",
+                    options: [
+                      "<title>",
+                      "<h6>",
+                      "<h1>",
+                      "<p>"
+                    ],
+                    correctAnswer: "2",
+                    explanation: "A tag <h1> indica o cabeçalho mais relevante da estrutura de conteúdo.",
+                    points: 10
+                  },
+                  {
+                    id: "html_e2",
+                    type: "fill_blank",
+                    title: "Links de Acesso",
+                    question: "Qual atributo define o link de redirecionamento em uma tag de âncora 'a'?",
+                    codeSnippet: "<a ___=\"https://google.com\">Ir para o Google</a>",
+                    correctAnswer: "href",
+                    explanation: "O atributo 'href' (hypertext reference) conecta a âncora ao URL desejado.",
+                    points: 15
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const ACHIEVEMENTS = [
+      { id: "ach_1", title: "Primeiro Código", description: "Complete a sua primeira lição de código na plataforma.", icon: "code" },
+      { id: "ach_2", title: "Mestre da Lógica", description: "Escreva e complete mais de 3 lições sem zerar corações.", icon: "award" },
+      { id: "ach_3", title: "Combate de Robôs", description: "Enfrente o Bit-Byte ou qualquer IA no modo Duelo.", icon: "swords" }
+    ];
+
+    // Helper thresholds for Levels
+    function getLevelFromXP(xp) {
+      if (xp < 50) return 1;
+      if (xp < 120) return 2;
+      if (xp < 220) return 3;
+      if (xp < 355) return 4;
+      return Math.floor((xp - 355) / 150) + 5;
+    }
+    function getXPForNextLevel(lvl) {
+      if (lvl === 1) return 50;
+      if (lvl === 2) return 120;
+      if (lvl === 3) return 220;
+      if (lvl === 4) return 355;
+      return 355 + (lvl - 4) * 150;
+    }
+
+    // ==========================================
+    // 3. LUCIDE ICON COMPONENT WRAPPER
+    // ==========================================
+    function Icon({ name, className = "h-5 w-5" }) {
+      useEffect(() => {
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }, [name]);
+      return <i data-lucide={name} class={className}></i>;
+    }
+
+    // ==========================================
+    // 4. MASCOT ANIMATION SVG (`Mascot.tsx`)
+    // ==========================================
+    function Mascot({ emotion, size = 120 }) {
+      const getAnimationClasses = () => {
+        if (emotion === "excited") return "animate-bounce";
+        if (emotion === "thinking") return "animate-pulse";
+        if (emotion === "sad") return "translate-y-1 opacity-90";
+        return "hover:scale-105 transition-all duration-300";
+      };
+
+      const getEyes = () => {
+        switch (emotion) {
+          case "happy":
+            return (
+              <g stroke="#1e293b" strokeWidth="5" strokeLinecap="round" fill="none">
+                <path d="M40,55 Q50,45 60,55" />
+                <path d="M80,55 Q90,45 100,55" />
+              </g>
+            );
+          case "sad":
+            return (
+              <g stroke="#1e293b" strokeWidth="5" strokeLinecap="round" fill="none">
+                <path d="M40,58 Q50,65 60,58" />
+                <path d="M80,58 Q90,65 100,58" />
+                <path d="M38,75 Q43,85 38,85" stroke="#38bdf8" />
+              </g>
+            );
+          case "thinking":
+            return (
+              <g stroke="#1e293b" strokeWidth="4" strokeLinecap="round">
+                <circle cx="50" cy="56" r="6" fill="#1e293b" />
+                <path d="M80,58 Q90,52 100,58" fill="none" strokeWidth="5" />
+                <path d="M75,44 L95,40" />
+                <path d="M45,42 L55,44" />
+              </g>
+            );
+          case "excited":
+            return (
+              <g fill="#eab308">
+                <path d="M40,55 L50,45 L60,55 L50,65 Z" />
+                <path d="M80,55 L90,45 L100,55 L90,65 Z" />
+              </g>
+            );
+          default:
+            return (
+              <g fill="#1e293b">
+                <circle cx="50" cy="56" r="8" />
+                <circle cx="90" cy="56" r="8" />
+                <circle cx="48" cy="54" r="3" fill="#ffffff" />
+                <circle cx="88" cy="54" r="3" fill="#ffffff" />
+              </g>
+            );
+        }
+      };
+
+      const getBeak = () => {
+        if (emotion === "happy" || emotion === "excited") {
+          return (
+            <g>
+              <path d="M64,64 L76,64 L70,78 Z" fill="#f97316" />
+              <path d="M66,66 Q70,76 74,66 Z" fill="#ef4444" />
+            </g>
+          );
+        }
+        if (emotion === "sad") {
+          return <path d="M64,68 L76,68 L70,62 Z" fill="#ea580c" />;
+        }
+        return <path d="M64,62 L76,62 L70,72 Z" fill="#f97316" />;
+      };
+
+      return (
+        <div class={`flex flex-col items-center justify-center select-none ${getAnimationClasses()}`}>
+          <svg width={size} height={size} viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="70" cy="130" rx="45" ry="8" fill="#0f172a" />
+            
+            {/* Owl ears */}
+            <path d="M25,35 L45,15 L55,30 Z" fill="#22c55e" />
+            <path d="M115,35 L95,15 L85,30 Z" fill="#22c55e" />
+            <path d="M28,33 L43,19 L50,30 Z" fill="#15803d" />
+            <path d="M112,33 L97,19 L90,30 Z" fill="#15803d" />
+
+            {/* Main body */}
+            <rect x="25" y="28" width="90" height="96" rx="45" fill="#22c55e" />
+            
+            {/* Belly */}
+            <ellipse cx="70" cy="90" rx="32" ry="25" fill="#dcfce7" />
+            <path d="M60,82 L65,85 L60,88" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+            <path d="M75,82 L80,85 L75,88" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+
+            {/* Glasses */}
+            <rect x="28" y="42" width="40" height="32" rx="10" stroke="#475569" strokeWidth="5" fill="#f8fafc" fillOpacity="0.8" />
+            <rect x="72" y="42" width="40" height="32" rx="10" stroke="#475569" strokeWidth="5" fill="#f8fafc" fillOpacity="0.8" />
+            <line x1="68" y1="56" x2="72" y2="56" stroke="#475569" strokeWidth="6" strokeLinecap="round" />
+
+            {getEyes()}
+            {getBeak()}
+
+            {/* Cyber Feet */}
+            <path d="M50,123 L45,132 L55,132 Z" fill="#f97316" />
+            <path d="M90,123 L85,132 L95,132 Z" fill="#f97316" />
+          </svg>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 5. CONFETTI EFFECT CANVAS
+    // ==========================================
+    function ConfettiEffect() {
+      const canvasRef = useRef(null);
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        let animationFrameId;
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const colors = ["#ef4444", "#3b82f6", "#10b981", "#eab308", "#a855f7", "#ec4899"];
+        const particles = Array.from({ length: 90 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height - canvas.height,
+          r: Math.random() * 6 + 4,
+          d: Math.random() * canvas.height,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          tilt: Math.random() * 10 - 5,
+          tiltAngleIncremental: Math.random() * 0.07 + 0.02,
+          tiltAngle: 0
+        }));
+
+        function draw() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          particles.forEach((p) => {
+            p.tiltAngle += p.tiltAngleIncremental;
+            p.y += (Math.cos(p.d) + 3 + p.r / 2) / 2;
+            p.x += Math.sin(p.tiltAngle);
+            p.tilt = Math.sin(p.tiltAngle - p.r / 2) * 15;
+
+            ctx.beginPath();
+            ctx.lineWidth = p.r;
+            ctx.strokeStyle = p.color;
+            ctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+            ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+            ctx.stroke();
+
+            if (p.y > canvas.height) {
+              p.x = Math.random() * canvas.width;
+              p.y = -20;
+            }
+          });
+          animationFrameId = requestAnimationFrame(draw);
+        }
+        draw();
+        return () => cancelAnimationFrame(animationFrameId);
+      }, []);
+
+      return <canvas ref={canvasRef} class="fixed inset-0 pointer-events-none z-50 h-full w-full" />;
+    }
+
+    // ==========================================
+    // 6. HEADER COMPONENT
+    // ==========================================
+    function Header({ currentTrackId, progress, onSelectTrack, onRefillHearts, onResetProgress, currentView, onSwitchView }) {
+      const [soundActive, setSoundActive] = useState(SoundEffects.active);
+      const [menuOpen, setMenuOpen] = useState(false);
+      const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+      const toggleSound = () => {
+        const next = SoundEffects.toggleSound();
+        setSoundActive(next);
+      };
+
+      const selectedTrack = TRACKS.find(t => t.id === currentTrackId) || TRACKS[0];
+
+      return (
+        <header class="sticky top-0 z-50 w-full border-b border-white/10 bg-[#0a0c14]/90 shadow-lg backdrop-blur-md" id="main-header">
+          <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+            
+            {/* Left Brand + Dropdown Selector */}
+            <div class="flex items-center gap-3">
+              <div onClick={() => onSwitchView("dashboard")} class="flex cursor-pointer items-center gap-2 hover:opacity-85">
+                <div class="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-md text-white font-extrabold text-lg">
+                  C
+                  <span class="absolute bottom-[-1px] right-[-1px] h-3 w-3 rounded-full bg-emerald-400 border-2 border-[#0a0c14] animate-pulse" />
+                </div>
+                <span class="hidden font-display font-black text-xl tracking-tight text-white md:block">
+                  Code<span class="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">lingo</span>
+                </span>
+              </div>
+
+              <span class="h-6 w-[1px] bg-white/10" />
+
+              {/* Course Selector Dropdown */}
+              <div class="relative">
+                <button
+                  onClick={() => setMenuOpen(!menuOpen)}
+                  class={`flex items-center gap-2 rounded-xl border border-white/10 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/5 transition-all outline-none ${selectedTrack.accentColor} text-white`}
+                >
+                  <Icon name={selectedTrack.id === "javascript" ? "code" : selectedTrack.id === "python" ? "cpu" : "layout"} className="h-3.5 w-3.5" />
+                  <span>{selectedTrack.name}</span>
+                  <span class="text-[10px] opacity-70">▼</span>
+                </button>
+
+                {menuOpen && (
+                  <div class="absolute left-0 mt-2 w-48 rounded-2xl border border-white/15 bg-[#0a0c14] p-2 shadow-2xl z-50">
+                    <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Trilhas</div>
+                    {TRACKS.map(track => (
+                      <button
+                        key={track.id}
+                        onClick={() => {
+                          onSelectTrack(track.id);
+                          setMenuOpen(false);
+                        }}
+                        class={`mt-1 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-all ${
+                          track.id === currentTrackId ? "bg-white/10 font-bold text-white" : "text-slate-300 hover:bg-white/5"
+                        }`}
+                      >
+                        <div class="font-semibold">{track.name}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Tabs Selector */}
+            <div class="hidden items-center gap-1.5 rounded-2xl bg-[#05070a] border border-white/10 p-1 md:flex">
+              {["dashboard", "playground", "duel", "chatbot"].map((v) => (
+                <button
+                  key={v}
+                  onClick={() => onSwitchView(v)}
+                  class={`rounded-xl px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                    currentView === v
+                      ? "bg-indigo-500 text-white shadow-md shadow-indigo-500/20"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {v === "dashboard" && "Aulas"}
+                  {v === "playground" && "Sandbox JS"}
+                  {v === "duel" && "⚔️ Duelo IA"}
+                  {v === "chatbot" && "Tutor Coruja"}
+                </button>
+              ))}
+            </div>
+
+            {/* Stats Panel */}
+            <div class="flex items-center gap-3">
+              <button
+                onClick={toggleSound}
+                class="flex h-8 w-8 items-center justify-center rounded-xl bg-white/5 text-slate-350 hover:bg-white/10 border border-white/10"
+              >
+                <Icon name={soundActive ? "volume-2" : "volume-x"} className="h-4 w-4" />
+              </button>
+
+              <div class="flex items-center gap-1 bg-gradient-to-r from-indigo-500 to-purple-600 px-2.5 py-1 rounded-full text-white text-xs font-black">
+                <span>LVL</span>
+                <span>{getLevelFromXP(progress.xp)}</span>
+              </div>
+
+              <div class="flex items-center gap-1 text-orange-450 text-xs font-bold font-mono">
+                🔥 <span class="text-sm font-black">{progress.streak}</span>
+              </div>
+
+              <div class="flex items-center gap-1 text-yellow-450 text-xs font-bold font-mono">
+                ⭐ <span class="text-sm font-black text-slate-350">{progress.xp} <span class="text-[9px] font-semibold text-slate-500">XP</span></span>
+              </div>
+
+              {/* Lives */}
+              <div 
+                onClick={progress.hearts < 5 ? onRefillHearts : undefined}
+                class={`flex items-center gap-1 text-rose-500 select-none text-xs ${progress.hearts < 5 ? "cursor-pointer hover:scale-105" : ""}`}
+                title="Recarregar cérebro/vida"
+              >
+                ❤️ <span class="font-mono text-sm font-black text-rose-450">{progress.hearts}</span>
+                {progress.hearts < 5 && <span class="text-[8px] bg-rose-950/40 text-rose-400 px-1 py-0.5 rounded ml-0.5 border border-rose-900/30">+ Encher</span>}
+              </div>
+
+              <button
+                onClick={() => setShowResetConfirm(true)}
+                class="hidden md:flex items-center gap-1 bg-white/5 border border-white/10 hover:bg-rose-950/30 px-2.5 py-1 rounded-lg text-[10px] text-slate-500 hover:text-rose-400 cursor-pointer"
+              >
+                Zerar
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Bottom Tabs */}
+          <div class="flex md:hidden border-t border-white/5 bg-[#07090f] p-1 justify-around text-center text-xs">
+            <button onClick={() => onSwitchView("dashboard")} class={`flex-1 py-2 font-bold ${currentView === "dashboard" ? "text-indigo-400" : "text-slate-500"}`}>Aulas</button>
+            <button onClick={() => onSwitchView("playground")} class={`flex-1 py-2 font-bold ${currentView === "playground" ? "text-indigo-400" : "text-slate-500"}`}>Sandbox</button>
+            <button onClick={() => onSwitchView("duel")} class={`flex-1 py-2 font-bold ${currentView === "duel" ? "text-indigo-400" : "text-slate-500"}`}>Duelos</button>
+            <button onClick={() => onSwitchView("chatbot")} class={`flex-1 py-2 font-bold ${currentView === "chatbot" ? "text-indigo-400" : "text-slate-500"}`}>Mascote</button>
+          </div>
+
+          {/* Reset Progress Modal */}
+          {showResetConfirm && (
+            <div class="fixed inset-0 bg-slate-950/80 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+              <div class="w-full max-w-sm rounded-[24px] bg-[#0a0c14] border border-white/10 p-6 text-center select-none">
+                <span class="text-3xl">⚠️</span>
+                <h3 class="text-white font-bold text-lg mt-2">Deseja apagar todo o seu progresso?</h3>
+                <p class="text-xs text-slate-400 mt-2">Seus pontos de XP, trilhas de lições completas e conquistas serão removidos permanentemente do localStorage.</p>
+                
+                <div class="flex flex-col gap-2 mt-4">
+                  <button onClick={() => { onResetProgress(); setShowResetConfirm(false); }} class="w-full bg-rose-600 hover:bg-rose-500 py-2.5 rounded-xl font-bold text-sm text-white">Resetar Tudo</button>
+                  <button onClick={() => setShowResetConfirm(false)} class="w-full bg-white/5 hover:bg-white/10 py-2.5 rounded-xl font-medium text-xs text-slate-300">Manter Minha Conta</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </header>
+      );
+    }
+
+    // ==========================================
+    // 7. DASHBOARD VIEW
+    // ==========================================
+    function Dashboard({ currentTrack, progress, onStartLesson, onSwitchView }) {
+      const isModuleUnlocked = (moduleId) => progress.unlockedModuleIds.includes(moduleId);
+      const isLessonCompleted = (lessonId) => progress.completedLessonIds.includes(lessonId);
+
+      return (
+        <div class="mx-auto max-w-4xl px-4 py-8">
+          
+          {/* Welcome Banner */}
+          <div class="mb-8 rounded-[32px] bg-gradient-to-br from-[#0c0f2b] to-[#141a4a] border border-indigo-500/20 p-6 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl relative overflow-hidden">
+            <div class="absolute top-0 right-0 h-28 w-28 bg-indigo-500/10 blur-xl rounded-full" />
+            <div class="flex items-center gap-4">
+              <Mascot emotion="happy" size={90} />
+              <div>
+                <h2 class="text-xl md:text-2xl font-display font-black text-white leading-tight">Olá, Recruta! 🦉</h2>
+                <p class="text-xs md:text-sm text-slate-350 mt-1 leading-relaxed">Você está trilhando a trilha de <strong>{currentTrack.name}</strong>. Conclua lições curtas e acumule pontos lógicos.</p>
+              </div>
+            </div>
+
+            <div class="flex gap-2">
+              <button onClick={() => onSwitchView("duel")} class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-2.5 px-5 rounded-2xl text-xs shadow-md border-b-4 border-indigo-700 active:border-b-0 active:translate-y-0.5 transition-all">⚔️ Desafiar Duelo IA</button>
+            </div>
+          </div>
+
+          {/* Module and Lessons Stack */}
+          <div class="space-y-6">
+            {currentTrack.modules.map((mod, idx) => {
+              const unlocked = isModuleUnlocked(mod.id) || idx === 0;
+
+              return (
+                <div key={mod.id} class={`rounded-3xl border ${unlocked ? "border-white/15 bg-[#0a0c14]/40" : "border-white/5 bg-[#060810]/30 opacity-60"} p-5 relative overflow-hidden`}>
+                  <div class="flex items-start justify-between">
+                    <div>
+                      <span class="text-[9px] font-extrabold tracking-widest text-indigo-400 bg-indigo-950/60 border border-indigo-900/40 px-2 py-0.5 rounded">MÓDULO {idx + 1}</span>
+                      <h3 class="text-white font-bold text-sm mt-2">{mod.title}</h3>
+                      <p class="text-[11px] text-slate-400 mt-1">{mod.description}</p>
+                    </div>
+                    {!unlocked && <span class="bg-white/5 border border-white/10 px-2 py-1 rounded text-[10px] text-slate-500">🔒 Bloqueado</span>}
+                  </div>
+
+                  {/* Lessons list inside module */}
+                  <div class="mt-4 space-y-2">
+                    {mod.lessons.map((lesson) => {
+                      const completed = isLessonCompleted(lesson.id);
+                      return (
+                        <div 
+                          key={lesson.id}
+                          className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all ${
+                            unlocked 
+                              ? "bg-[#060810]/90 border-white/5 hover:border-white/15 hover:bg-[#0c0f22]" 
+                              : "border-transparent bg-transparent"
+                          }`}
+                        >
+                          <div class="flex items-center gap-3">
+                            <div class={`h-8 w-8 rounded-xl flex items-center justify-center font-bold text-sm ${completed ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-white/5 text-indigo-300 border border-white/5"}`}>
+                              {completed ? "✓" : "🎓"}
+                            </div>
+                            <div>
+                              <h4 class="text-white font-bold text-xs md:text-sm">{lesson.title}</h4>
+                              <p class="text-[10px] text-slate-400">{lesson.description}</p>
+                            </div>
+                          </div>
+
+                          {unlocked && (
+                            <button
+                              onClick={() => {
+                                if (progress.hearts <= 0) {
+                                  alert("Oops! Você está sem vidas (❤️ 0). Encha sua reserva clicando no indicador de coração ou pratique novas habilidades!");
+                                  return;
+                                }
+                                onStartLesson(lesson, mod);
+                              }}
+                              class={`py-2 px-4 rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer ${
+                                completed 
+                                  ? "bg-emerald-700/40 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/20" 
+                                  : "bg-indigo-600 hover:bg-indigo-500 text-white"
+                              }`}
+                            >
+                              {completed ? "Revisar" : "Praticar"}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Achievements Ribbon */}
+          <div class="mt-12">
+            <h3 class="font-display font-medium text-slate-400 text-sm mb-4">🎖️ Suas Conquistas</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {ACHIEVEMENTS.map(ach => {
+                const met = progress.completedLessonIds.length > 0;
+                return (
+                  <div key={ach.id} class={`p-4 rounded-2xl border ${met ? "bg-gradient-to-br from-indigo-950/20 to-slate-900/40 border-indigo-500/20" : "bg-[#060810]/40 border-white/5 opacity-50"} flex items-center gap-3`}>
+                    <span class="text-2xl">{ach.icon === "code" ? "💻" : ach.icon === "award" ? "🏆" : "⚔️"}</span>
+                    <div>
+                      <h4 class="text-white text-xs font-black">{ach.title}</h4>
+                      <p class="text-[10px] text-slate-400 leading-snug mt-0.5">{ach.description}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 8. LESSON SCREEN COMPONENT
+    // ==========================================
+    function LessonScreen({ lesson, module, progress, onCompleteLesson, onCancel }) {
+      const [currentIndex, setCurrentIndex] = useState(0);
+      const [selectedOption, setSelectedOption] = useState(null);
+      const [fillValue, setFillValue] = useState("");
+      const [outputText, setOutputText] = useState("");
+      
+      const [dragAvailable, setDragAvailable] = useState([]);
+      const [dragArranged, setDragArranged] = useState([]);
+
+      const [activeHearts, setActiveHearts] = useState(progress.hearts);
+      const [step, setStep] = useState("question"); // "question" | "correct" | "incorrect"
+      
+      const [aiResponse, setAiResponse] = useState(null);
+      const [loadingAI, setLoadingAI] = useState(false);
+
+      const currentExercise = lesson.exercises[currentIndex];
+
+      useEffect(() => {
+        if (!currentExercise) return;
+        setSelectedOption(null);
+        setFillValue("");
+        setOutputText("");
+        setStep("question");
+        setAiResponse(null);
+
+        if (currentExercise.type === "drag_arrange" && currentExercise.dragParts) {
+          setDragAvailable([...currentExercise.dragParts].sort(() => Math.random() - 0.5));
+          setDragArranged([]);
+        }
+      }, [currentIndex, currentExercise]);
+
+      // Guard check
+      if (!currentExercise) {
+        return (
+          <div class="flex select-none min-h-[90vh] flex-col items-center justify-center p-6 text-center">
+            <ConfettiEffect />
+            <div class="w-full max-w-md rounded-3xl bg-[#0a0c14] border border-white/10 p-6 shadow-2xl flex flex-col items-center z-10">
+              <Mascot emotion="excited" size={135} />
+              
+              <h1 class="font-display font-black text-2xl text-white mt-4">Nível de Lição Completo! 🎉</h1>
+              <p class="text-xs text-slate-400 mt-1">{lesson.title}</p>
+              
+              <div class="mt-6 grid grid-cols-2 gap-4 w-full">
+                <div class="bg-amber-950/20 border border-amber-500/20 p-4 rounded-2xl">
+                  <span class="text-xl">⭐</span>
+                  <div class="font-mono text-lg font-black text-amber-400 mt-1">+40 XP</div>
+                </div>
+                <div class="bg-rose-950/20 border border-rose-500/20 p-4 rounded-2xl">
+                  <span class="text-xl">❤️</span>
+                  <div class="font-mono text-lg font-black text-rose-400 mt-1">{activeHearts} Vidas</div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => {
+                  SoundEffects.playLevelUp();
+                  onCompleteLesson(40, activeHearts);
+                }}
+                class="mt-6 w-full bg-indigo-500 hover:bg-indigo-400 py-3.5 rounded-2xl font-black text-white hover:scale-[1.01] transition-all cursor-pointer"
+              >
+                Concluir e Voltar
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      const handleCheck = () => {
+        let correct = false;
+        
+        if (currentExercise.type === "multiple_choice") {
+          correct = selectedOption === currentExercise.correctAnswer;
+        } else if (currentExercise.type === "fill_blank") {
+          correct = fillValue.trim().toLowerCase() === currentExercise.correctAnswer.trim().toLowerCase();
+        } else if (currentExercise.type === "output") {
+          correct = outputText.trim().toLowerCase() === currentExercise.correctAnswer.trim().toLowerCase();
+        } else if (currentExercise.type === "drag_arrange") {
+          const indexesJoined = dragArranged.map(part => currentExercise.dragParts.indexOf(part).toString()).join(",");
+          correct = indexesJoined === currentExercise.correctAnswer;
+        }
+
+        if (correct) {
+          SoundEffects.playSuccess();
+          setStep("correct");
+        } else {
+          SoundEffects.playError();
+          setStep("incorrect");
+          setActiveHearts(prev => Math.max(0, prev - 1));
+        }
+      };
+
+      const handleConsultAI = () => {
+        setLoadingAI(true);
+        setAiResponse(null);
+        setTimeout(() => {
+          // Robust AI local heuristic explanation fallback
+          setAiResponse(`Corujinha Codinho explica: Lembre-se, o conceito central avaliado aqui é que ${currentExercise.explanation}. Verifique se você digitou exatamente sem espaços a mais ou aspas invertidas! Que tal pensar sobre isso e tentar novamente? 🦉💪`);
+          setLoadingAI(false);
+        }, 800);
+      };
+
+      const handleContinue = () => {
+        if (activeHearts <= 0) {
+          alert("Você queimou todas as suas vidas! Volte para recuperar o foco e ganhe mais estudando a teoria.");
+          onCancel();
+          return;
+        }
+        setCurrentIndex(prev => prev + 1);
+      };
+
+      const percent = Math.round((currentIndex / lesson.exercises.length) * 100);
+
+      return (
+        <div class="min-h-[92vh] flex flex-col bg-[#05070a] px-4 py-6 relative select-none">
+          
+          {/* Top Info Header */}
+          <div class="mx-auto max-w-3xl w-full flex items-center justify-between gap-4 mb-6">
+            <button onClick={onCancel} class="text-slate-400 hover:text-white pb-1 font-bold text-xl cursor-pointer">×</button>
+            
+            <div class="flex-grow bg-white/5 h-3 rounded-full overflow-hidden border border-white/5">
+              <div class="bg-indigo-500 h-full rounded-full transition-all duration-300" style={{ width: `${percent}%` }} />
+            </div>
+
+            <div class="flex items-center gap-1.5 font-mono text-xs font-black text-rose-450 pr-2">
+              ❤️ <span>{activeHearts}</span>
+            </div>
+          </div>
+
+          {/* Practice Center Grid */}
+          <div class="mx-auto max-w-3xl w-full flex-grow flex flex-col justify-center">
+            
+            <div class="bg-[#0a0c14]/80 border border-white/10 rounded-3xl p-6 shadow-xl backdrop-blur-md">
+              <span class="text-[9px] font-black uppercase text-indigo-400">DESAFIO {currentIndex + 1} DE {lesson.exercises.length}</span>
+              <h2 class="text-lg md:text-xl font-display font-medium text-white tracking-tight mt-1">{currentExercise.question}</h2>
+
+              {/* Code Snippet Box */}
+              {currentExercise.codeSnippet && (
+                <div class="mt-4 bg-[#05070a]/90 border border-white/5 rounded-2xl p-4 font-mono text-xs md:text-sm text-indigo-300 overflow-x-auto whitespace-pre leading-relaxed">
+                  {currentExercise.codeSnippet}
+                </div>
+              )}
+
+              {/* Input Styles container based on exercise type */}
+              <div class="mt-6">
+                {currentExercise.type === "multiple_choice" && (
+                  <div class="space-y-2.5">
+                    {currentExercise.options.map((opt, i) => (
+                      <button
+                        key={i}
+                        onClick={() => step === "question" && setSelectedOption(i.toString())}
+                        class={`w-full text-left p-4 rounded-2xl border transition-all text-xs md:text-sm cursor-pointer ${
+                          selectedOption === i.toString()
+                            ? "bg-indigo-600/25 border-indigo-500 font-bold text-white shadow-md"
+                            : "bg-white/5 border-white/5 hover:border-white/15 hover:bg-white/10 text-slate-300"
+                        }`}
+                      >
+                        <span class="font-bold text-indigo-500 pr-2">{i + 1}.</span> {opt}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {currentExercise.type === "fill_blank" && (
+                  <div>
+                    <input
+                      type="text"
+                      placeholder="Digite a palavra de preenchimento..."
+                      value={fillValue}
+                      disabled={step !== "question"}
+                      onChange={e => setFillValue(e.target.value)}
+                      class="w-full bg-white/5 border border-white/10 rounded-2xl p-4 focus:outline-none focus:border-indigo-500 font-mono text-sm text-indigo-300"
+                    />
+                  </div>
+                )}
+
+                {currentExercise.type === "output" && (
+                  <div>
+                    <label class="text-[10px] text-slate-500 font-bold uppercase mb-1 block">Log do Terminal esperado:</label>
+                    <input
+                      type="text"
+                      placeholder="O que o compilador escreverá? Digite exatamente..."
+                      value={outputText}
+                      disabled={step !== "question"}
+                      onChange={e => setOutputText(e.target.value)}
+                      class="w-full bg-white/5 border border-white/10 rounded-2xl p-4 focus:outline-none focus:border-indigo-500 font-mono text-sm text-emerald-400"
+                    />
+                  </div>
+                )}
+
+                {currentExercise.type === "drag_arrange" && (
+                  <div>
+                    <div class="bg-white/5 border border-white/5 p-4 rounded-2xl min-h-[70px] flex flex-wrap gap-2 items-center">
+                      {dragArranged.length === 0 && <span class="text-xs text-slate-500 italic">Insira os blocos clicando neles abaixo...</span>}
+                      {dragArranged.map((part, i) => (
+                        <button
+                          key={i}
+                          onClick={() => step === "question" && handleRemoveChunk(part)}
+                          class="bg-indigo-600 text-white font-mono px-3 py-2 rounded-xl text-xs font-bold border border-indigo-400 flex items-center gap-1 shrink-0"
+                        >
+                          {part} <span class="opacity-50 text-[10px]">×</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div class="mt-4 flex flex-wrap gap-2">
+                      {dragAvailable.map((part, i) => (
+                        <button
+                          key={i}
+                          onClick={() => step === "question" && setDragArranged([...dragArranged, part]) & setDragAvailable(dragAvailable.filter(p => p !== part))}
+                          class="bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 text-slate-300 font-mono px-3 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer"
+                        >
+                          {part}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Answer Feedbacks Action bar */}
+            <div class="mt-6 flex flex-col md:flex-row items-center justify-between gap-4 p-5 rounded-3xl bg-[#090c15] border border-white/5">
+              
+              {step === "question" ? (
+                <>
+                  <p class="text-[10px] text-slate-500 max-w-sm">Revise o trecho lógico, escolha a peça perfeita e use "Verificar Resposta".</p>
+                  <button
+                    onClick={handleCheck}
+                    disabled={(currentExercise.type === "multiple_choice" && selectedOption === null) || (currentExercise.type === "fill_blank" && !fillValue.trim()) || (currentExercise.type === "output" && !outputText.trim()) || (currentExercise.type === "drag_arrange" && dragArranged.length === 0)}
+                    class="bg-indigo-500 hover:bg-indigo-400 py-3.5 px-8 rounded-2xl font-black text-white text-xs disabled:opacity-40 disabled:cursor-not-allowed border-b-4 border-indigo-700 active:border-b-0 active:translate-y-1 transition-all shrink-0 cursor-pointer"
+                  >
+                    Verificar Resposta
+                  </button>
+                </>
+              ) : (
+                <div class="w-full flex flex-col gap-4">
+                  
+                  {/* Results row banner */}
+                  <div class={`p-4 rounded-2xl flex items-center gap-3 border ${step === "correct" ? "bg-emerald-950/20 border-emerald-500/20" : "bg-rose-950/20 border-rose-500/20"}`}>
+                    <span class="text-2xl">{step === "correct" ? "🎉" : "🦉"}</span>
+                    <div>
+                      <h4 class={`text-sm font-black ${step === "correct" ? "text-emerald-400" : "text-rose-400"}`}>
+                        {step === "correct" ? "Incrível! Resposta certa." : "Ops! O Codinho notou um deslize."}
+                      </h4>
+                      <p class="text-xs text-slate-350 leading-relaxed mt-0.5">Explicação: {currentExercise.explanation}</p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-4">
+                    {step === "incorrect" ? (
+                      <button
+                        onClick={handleConsultAI}
+                        class="text-indigo-400 hover:text-white font-bold text-xs flex items-center gap-1.5 transition-all outline-none"
+                      >
+                        💡 {loadingAI ? "Pensando..." : "Consultar Dica do Tutor"}
+                      </button>
+                    ) : <span />}
+
+                    <button
+                      onClick={handleContinue}
+                      class="bg-indigo-500 hover:bg-indigo-400 py-3 px-8 rounded-xl font-black text-xs text-white"
+                    >
+                      Continuar →
+                    </button>
+                  </div>
+
+                  {aiResponse && (
+                    <div class="mt-2 p-4 rounded-xl bg-white/5 border border-white/5 text-xs text-slate-300 leading-relaxed max-w-full">
+                      {aiResponse}
+                    </div>
+                  )}
+
+                </div>
+              )}
+
+            </div>
+
+          </div>
+
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 9. SANDBOX PLAYGROUND COMPONENT
+    // ==========================================
+    function Playground() {
+      const TEMPLATES = [
+        {
+          name: "Lógica: Tabuada",
+          code: `// Desafio: Criar um loop que imprime a tabuada do 7!\nlet tabuada = 7;\nfor (let i = 1; i <= 10; i++) {\n  let resultado = tabuada * i;\n  console.log(tabuada + " x " + i + " = " + resultado);\n}`
+        },
+        {
+          name: "Condicional: Aprovação",
+          code: `// Verificando se o estudante passou de ano!\nlet mediaFinal = 8.5;\nlet presenca = 90; // em %\nif (mediaFinal >= 7.0 && presenca >= 75) {\n  console.log("Parabéns! Estudante aprovado! 🎉");\n} else {\n  console.log("Faltou foco nos estudos. Reprovado! 🦉");\n}`
+        }
+      ];
+
+      const [code, setCode] = useState(TEMPLATES[0].code);
+      const [consoleOutput, setConsoleOutput] = useState("");
+
+      const executeCode = () => {
+        SoundEffects.playSuccess();
+        const logs = [];
+        const originalLog = console.log;
+
+        console.log = (...args) => {
+          logs.push(args.map(arg => typeof arg === "object" ? JSON.stringify(arg, null, 2) : String(arg)).join(" "));
+        };
+
+        try {
+          const result = new Function(code)();
+          if (result !== undefined) {
+             logs.push(`\n↪ Retornou: ${String(result)}`);
+          }
+        } catch (err) {
+          logs.push(`❌ Erro em tempo de execução:\n  ↳ ${err.name}: ${err.message}`);
+        } finally {
+          console.log = originalLog;
+        }
+
+        setConsoleOutput(logs.join("\n") || "Executado. (Nenhum console.log emitido)");
+      };
+
+      return (
+        <div class="mx-auto max-w-4xl px-4 py-8">
+          <div class="mb-5">
+            <h2 class="font-display font-black text-xl md:text-2xl text-white">Editor Sandbox de JS</h2>
+            <p class="text-xs text-slate-400 mt-1">Escreva códigos JavaScript reais direto no seu navegador e aperte Executar.</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2 mb-4">
+            {TEMPLATES.map((tmpl, idx) => (
+              <button
+                key={idx}
+                onClick={() => { setCode(tmpl.code); setConsoleOutput(""); }}
+                class="bg-white/5 border border-white/10 hover:bg-white/10 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-350"
+              >
+                {tmpl.name}
+              </button>
+            ))}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 min-h-[400px]">
+            <div class="md:col-span-7 flex flex-col rounded-3xl border border-white/10 bg-[#0a0c14]/80 overflow-hidden">
+              <div class="bg-[#05070a] px-4 py-2.5 border-b border-white/5 text-[10px] font-mono whitespace-nowrap overflow-x-hidden text-slate-450">main.js</div>
+              <textarea
+                value={code}
+                onChange={e => setCode(e.target.value)}
+                class="flex-grow bg-transparent p-4 focus:outline-none font-mono text-xs md:text-sm text-indigo-300 resize-none min-h-[300px]"
+                spellCheck="false"
+              />
+              <div class="p-3 bg-[#05070a]/50 border-t border-white/5 flex justify-end">
+                <button
+                  onClick={executeCode}
+                  class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-2 px-5 rounded-xl text-xs active:scale-95 transition-all shadow shadow-indigo-500/20"
+                >
+                  ▶ Executar Código
+                </button>
+              </div>
+            </div>
+
+            <div class="md:col-span-5 flex flex-col rounded-3xl border border-white/10 bg-[#101422]/60 overflow-hidden text-emerald-450">
+              <div class="bg-[#05070a] px-4 py-2.5 border-b border-white/5 text-[10px] font-mono text-slate-450">Console Output</div>
+              <div class="flex-grow p-4 font-mono text-xs md:text-sm whitespace-pre-wrap overflow-y-auto min-h-[200px]" id="sandbox-output">
+                {consoleOutput || <span class="text-slate-600 italic">O log aparecerá aqui após a execução...</span>}
+              </div>
+              <div class="p-3 bg-[#05070a]/50 border-t border-white/5 flex justify-end">
+                <button onClick={() => setConsoleOutput("")} class="text-[10px] text-slate-450 hover:text-white">Limpar Logs</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 10. AI DUEL CHALLENGE COMPONENT (`Duel.tsx`)
+    // ==========================================
+    function Duel({ progress, onUpdateProgress, onBackToDashboard }) {
+      const [opponent, setOpponent] = useState(null);
+      const [duelState, setDuelState] = useState("lobby"); // "lobby" | "playing" | "summary"
+      const [roundIndex, setRoundIndex] = useState(0);
+      const [timeLeft, setTimeLeft] = useState(15);
+      const [userAnswer, setUserAnswer] = useState(null);
+      const [botProgress, setBotProgress] = useState(0); // Progress of Bot solving (0 to 100)
+      const [roundsResults, setRoundsResults] = useState([]); // Array of { winner: "user" | "bot" | "draw" }
+
+      const DUEL_QUESTIONS = [
+        { q: "Qual o resultado de simple logic: 5 + '5'?", options: ["10", "55", "Error", "NaN"], correct: 1 },
+        { q: "Se let x = [1,2], o que console.log(x[0]) emitirá?", options: ["1", "2", "undefined", "0"], correct: 0 },
+        { q: "Qual comando é if estrito igualdade?", options: ["=", "==", "===", "equals"], correct: 2 },
+        { q: "Em Python, o que 'print(len([3, 4]))' escreve?", options: ["2", "4", "3", "TypeError"], correct: 0 }
+      ];
+
+      const currentQuestion = DUEL_QUESTIONS[roundIndex % DUEL_QUESTIONS.length];
+
+      // Opponents DB
+      const OPPONENTS = [
+        { id: "e", name: "Bit-Byte 0.1", diff: "Fácil", speed: 18, accuracy: 60, xp: 15, logo: "👽" },
+        { id: "m", name: "Codinho GPT", diff: "Médio", speed: 12, accuracy: 80, xp: 35, logo: "🤖" },
+        { id: "h", name: "Deep Neural", diff: "Lendário", speed: 7, accuracy: 95, xp: 60, logo: "🌋" }
+      ];
+
+      useEffect(() => {
+        if (duelState !== "playing" || !opponent) return;
+        setTimeLeft(opponent.speed);
+        setUserAnswer(null);
+        setBotProgress(0);
+
+        // Timers loop
+        const timer = setInterval(() => {
+          setTimeLeft(prev => {
+            if (prev <= 1) {
+              clearInterval(timer);
+              handleEndRound(null, true); // Timeout
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+
+        // Bot solver interval simulation
+        const botTimer = setInterval(() => {
+          setBotProgress(prev => {
+            if (prev >= 100) {
+              clearInterval(botTimer);
+              return 100;
+            }
+            return prev + (100 / opponent.speed);
+          });
+        }, 1000);
+
+        return () => {
+          clearInterval(timer);
+          clearInterval(botTimer);
+        };
+      }, [roundIndex, duelState]);
+
+      const handleEndRound = (selectedIdx, timedOut = false) => {
+        if (userAnswer !== null && !timedOut) return;
+        const indexToEvaluate = selectedIdx !== null ? selectedIdx : userAnswer;
+        
+        // Simular se Bot acertou!
+        const botAcc = Math.random() * 100;
+        const botCorrect = botAcc < opponent.accuracy;
+
+        let winner = "bot";
+        const userCorrect = indexToEvaluate === currentQuestion.correct;
+
+        if (userCorrect && !botCorrect) winner = "user";
+        else if (!userCorrect && botCorrect) winner = "bot";
+        else if (userCorrect && botCorrect) {
+          // Quem foi mais veloz? Se acertou com tempo de folga, vence usuário!
+          winner = timeLeft > 2 ? "user" : "draw";
+        } else {
+          winner = "draw";
+        }
+
+        setRoundsResults([...roundsResults, { winner, userCorrect, botCorrect, correctAnswer: currentQuestion.options[currentQuestion.correct] }]);
+        setUserAnswer(indexToEvaluate);
+
+        setTimeout(() => {
+          if (roundIndex < 2) {
+            setRoundIndex(prev => prev + 1);
+          } else {
+            // Conclusão total do duelo!
+            setDuelState("summary");
+            
+            // Atribuir bônus se vitórias do usuário excedem empates e derrotas!
+            const userWins = roundsResults.filter(r => r.winner === "user").length + (winner === "user" ? 1 : 0);
+            const botWins = roundsResults.filter(r => r.winner === "bot").length + (winner === "bot" ? 1 : 0);
+            
+            if (userWins > botWins) {
+              SoundEffects.playLevelUp();
+              onUpdateProgress({
+                ...progress,
+                xp: progress.xp + opponent.xp,
+                practiceCount: progress.practiceCount + 1
+              });
+            } else {
+              SoundEffects.playError();
+            }
+          }
+        }, 3000);
+      };
+
+      return (
+        <div class="mx-auto max-w-4xl px-4 py-8">
+          
+          {duelState === "lobby" && (
+            <div>
+              <div class="mb-6">
+                <h2 class="font-display font-black text-xl md:text-2xl text-white flex items-center gap-2">⚔️ Arena de Duelos IA</h2>
+                <p class="text-xs text-slate-400 mt-1">Duelo cronometrado contra robôs virtuais. Adquira bônus de XP instantâneos se responder mais rápido que o oponente!</p>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {OPPONENTS.map(opp => (
+                  <div key={opp.id} class="rounded-3xl bg-[#0a0c14]/90 p-5 border border-white/10 flex flex-col justify-between h-[230px]">
+                    <div class="flex items-center gap-3">
+                      <span class="text-3xl">{opp.logo}</span>
+                      <div>
+                        <h4 class="text-white font-bold font-display text-sm">{opp.name}</h4>
+                        <span class="text-[9px] bg-[#05070a] px-1.5 py-0.5 rounded text-indigo-400 border border-indigo-900/40 uppercase font-bold tracking-wide">{opp.diff}</span>
+                      </div>
+                    </div>
+
+                    <div class="text-[11px] text-slate-400 space-y-1 my-3 bg-[#05070a]/40 p-3 rounded-xl border border-white/5">
+                      <div>⏱️ Velocidade de resposta: <strong>{opp.speed} Segundos</strong></div>
+                      <div>🎯 Precisão lógica: <strong>{opp.accuracy}% de Acertos</strong></div>
+                      <div>⭐ Bônus se vencer: <strong>+{opp.xp} XP</strong></div>
+                    </div>
+
+                    <button
+                      onClick={() => { setOpponent(opp); setRoundsResults([]); setRoundIndex(0); setDuelState("playing"); }}
+                      class="w-full bg-indigo-500 hover:bg-indigo-400 py-2.5 rounded-xl font-bold text-xs text-white"
+                    >
+                      Desafiar Robô
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {duelState === "playing" && (
+            <div class="mx-auto max-w-2xl bg-[#0a0c14]/95 border border-white/10 p-6 rounded-[32px] shadow-2xl relative">
+              
+              {/* Timing info row */}
+              <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-2">
+                  <span class="pulse animate-ping h-2.5 w-2.5 rounded-full bg-rose-500 pr-0" />
+                  <span class="text-xs text-slate-300 font-mono font-black">ROUND {roundIndex + 1} DE 3</span>
+                </div>
+                
+                <div class="text-right">
+                  <div class="font-mono text-lg font-black text-rose-450">{timeLeft}s</div>
+                  <span class="text-[8px] uppercase font-bold text-slate-500 shrink-0">Burlar o relógio!</span>
+                </div>
+              </div>
+
+              {/* Contestants details */}
+              <div class="bg-[#05070a]/80 p-4 rounded-2xl border border-white/5 mb-6 flex items-center justify-between">
+                <div class="text-center w-24">
+                  <div class="text-[10px] font-bold text-indigo-400">VOCÊ</div>
+                  <div class="text-sm mt-0.5">🦉 Codelingo</div>
+                </div>
+                
+                <div class="bg-indigo-500/10 px-3 py-1 rounded text-[10px] text-indigo-300 border border-indigo-900/50 uppercase font-black tracking-wide">VERSUS</div>
+
+                <div class="text-center w-24">
+                  <div class="text-[10px] font-bold text-rose-500">{opponent.diff}</div>
+                  <div class="text-sm mt-0.5">{opponent.logo} {opponent.name}</div>
+                </div>
+              </div>
+
+              {/* Active question */}
+              <div class="bg-[#060810]/40 p-5 rounded-2xl border border-white/5 my-4">
+                <h3 class="text-white font-medium text-sm md:text-base leading-relaxed">{currentQuestion.q}</h3>
+              </div>
+
+              {/* Bot progress indicator */}
+              <div class="my-4">
+                <div class="flex justify-between text-[9px] text-slate-500 font-semibold uppercase mb-1">
+                  <span>Progresso do Bot solucionando</span>
+                  <span>{Math.min(100, Math.floor(botProgress))}%</span>
+                </div>
+                <div class="bg-white/5 border border-white/5 h-2 rounded-full overflow-hidden">
+                  <div class="bg-rose-500 h-full rounded-full transition-all duration-300" style={{ width: `${botProgress}%` }} />
+                </div>
+              </div>
+
+              {/* Options */}
+              <div class="space-y-2 mt-6">
+                {currentQuestion.options.map((opt, idx) => {
+                  const clicked = userAnswer === idx;
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => handleEndRound(idx)}
+                      disabled={userAnswer !== null}
+                      class={`w-full text-left p-3.5 rounded-2xl border text-xs transition-all ${
+                        clicked 
+                          ? "bg-indigo-600/20 border-indigo-500 text-white font-bold" 
+                          : "bg-white/5 border-white/5 hover:bg-white/10 text-slate-300"
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Interactive intermediate slide info */}
+              {userAnswer !== null && (
+                <div class="mt-6 p-4 rounded-xl bg-indigo-950/20 border border-indigo-900/30 text-center animate-pulse">
+                  <span class="text-xs text-indigo-300 font-bold">Processando verificação do compilador... Aguarde!</span>
+                </div>
+              )}
+
+            </div>
+          )}
+
+          {duelState === "summary" && (
+            <div class="mx-auto max-w-md bg-[#0a0c14]/95 border border-white/10 p-6 rounded-[32px] text-center shadow-xl">
+              <span class="text-4xl">🏆</span>
+              <h2 class="text-xl font-display font-medium text-white tracking-tight mt-2">Duelo Finalizado!</h2>
+              
+              <div class="bg-[#05070a]/80 p-4 rounded-2xl border border-white/5 my-5 space-y-2">
+                {roundsResults.map((res, i) => (
+                  <div key={i} class="flex items-center justify-between text-xs py-1.5 border-b border-white/5 last:border-b-0">
+                    <span class="text-slate-400 font-bold">Round {i + 1}:</span>
+                    <span class={`font-black ${res.winner === "user" ? "text-emerald-400" : res.winner === "bot" ? "text-rose-450" : "text-yellow-400"}`}>
+                      {res.winner === "user" ? "Você Venceu!" : res.winner === "bot" ? "Oponente Venceu" : "Empate"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Calculate final winner */}
+              {(() => {
+                const userWins = roundsResults.filter(r => r.winner === "user").length;
+                const botWins = roundsResults.filter(r => r.winner === "bot").length;
+                
+                return (
+                  <div>
+                    {userWins > botWins ? (
+                      <div class="p-4 bg-emerald-950/20 border border-emerald-500/20 rounded-2xl">
+                        <h4 class="text-emerald-400 font-black text-sm">Você Superou a Inteligência Artificial!</h4>
+                        <p class="text-[10px] text-slate-450 mt-1">Garantido bônus de <strong>+{opponent.xp} XP</strong> para sua carteira de estudos!</p>
+                      </div>
+                    ) : (
+                      <div class="p-4 bg-rose-950/10 border border-rose-500/20 rounded-2xl">
+                        <h4 class="text-slate-300 font-black text-sm">Bot Venceu desta Vez!</h4>
+                        <p class="text-[10px] text-slate-450 mt-1 font-semibold">Tente novamente com bots fáceis para pegar o tempo de digitação!</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <button
+                onClick={() => setDuelState("lobby")}
+                class="mt-6 w-full bg-indigo-500 hover:bg-indigo-400 py-3 rounded-2xl font-black text-xs text-white"
+              >
+                Voltar ao Saguar de Duelos
+              </button>
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 11. AI COMPANION TUTOR CHAT COMPONENT
+    // ==========================================
+    function AITutor({ currentTrackId }) {
+      const [messages, setMessages] = useState([
+        { id: "1", role: "model", content: "Olá! Sou o **Codinho**, seu simpático tutor em lógica de programação! 🦉\n\nQualquer dúvida sobre variáveis, loops, if/else ou tags web, pode mandar por escrito aqui embaixo!" }
+      ]);
+      const [input, setInput] = useState("");
+      const [loading, setLoading] = useState(false);
+
+      const suggestions = {
+        javascript: ["O que é let?", "Diferença == de ===", "Como criar array?"],
+        python: ["print simples", "Para que serve len()?", "Identação lógica"],
+        html_css: ["margin vs padding", "Tag do h1", "O que é CSS?"]
+      };
+
+      const handleSend = (text) => {
+        if (!text.trim() || loading) return;
+
+        const userMsg = { id: Date.now().toString(), role: "user", content: text };
+        setMessages(prev => [...prev, userMsg]);
+        setInput("");
+        setLoading(true);
+
+        setTimeout(() => {
+          // Curated tutoring expert answers response mapper
+          let reply = "O Codinho está pensativo! Hmm, que pergunta interessante! Para entender esse ponto na programação, lembre-se sobre como as caixas de variáveis guardam pedacinhos de informação. O computador lê as instruções uma por uma de cima para baixo. Te convido a tentar testar essa frase exata na nossa Sandbox de JS ao lado! 🦉💻";
+          
+          const t = text.toLowerCase();
+          if (t.includes("let") || t.includes("variavel")) {
+            reply = "Variáveis com **'let'** são como caixinhas etiquetadas que você cria para guardar uma informação (como um número ou texto) que pode mudar durante a execução do programa! \n\nExemplo:\n```js\nlet vidas = 5;\nvidas = vidas - 1;\n```";
+          } else if (t.includes("=") || t.includes("igual")) {
+            reply = "No JavaScript:\n- `=` é atribuição (guarda valor)\n- `==` compara o VALOR (converte tipos, ex: 5 == '5' é true)\n- `===` compara o VALOR e o TIPO (estrito, ex: 5 === '5' é false!). Sempre prefira `===` para evitar bugs! 💻";
+          } else if (t.includes("margin") || t.includes("padding")) {
+            reply = "Pense em caixas físicas!\n- **Margin**: é o espaçamento do lado de fora da caixa (afasta os outros elementos vizinhos).\n- **Padding**: é o preenchimento do lado de dentro da caixa (dá respiro ao texto que está dentro!).";
+          } else if (t.includes("python") || t.includes("print")) {
+            reply = "Em Python usar `print('texto')` serve para cuspir texto amigável na tela de debug. É a base de qualquer saída visual simples no terminal.";
+          }
+
+          setMessages(prev => [...prev, { id: (Date.now() + 1).toString(), role: "model", content: reply }]);
+          setLoading(false);
+        }, 850);
+      };
+
+      return (
+        <div class="mx-auto max-w-xl h-[84vh] flex flex-col bg-[#0a0c14]/90 border border-white/10 rounded-[32px] overflow-hidden select-none">
+          <div class="bg-[#05070a]/95 px-5 py-4 border-b border-white/5 flex items-center gap-3">
+            <span class="text-2xl">🦉</span>
+            <div>
+              <h4 class="text-white font-bold text-sm">Codinho AI Tutor</h4>
+              <p class="text-[9px] text-slate-500 uppercase tracking-widest font-black">Conselheiro Virtual de Estudos</p>
+            </div>
+          </div>
+
+          {/* Messages display Area */}
+          <div class="flex-grow p-4 overflow-y-auto space-y-4 max-h-[500px]">
+            {messages.map(m => (
+              <div key={m.id} class={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                <div class={`max-w-[85%] rounded-2xl p-4 text-xs md:text-sm leading-relaxed ${m.role === "user" ? "bg-indigo-600 text-white font-medium" : "bg-white/5 border border-white/5 text-slate-200"}`}>
+                  {m.content}
+                </div>
+              </div>
+            ))}
+            {loading && <span class="text-xs text-indigo-400 italic font-bold">Codinho digitando... 🦉🔍</span>}
+          </div>
+
+          {/* Suggestions */}
+          <div class="px-4 py-2 border-t border-white/5 bg-[#05070a]/20 flex flex-wrap gap-1.5">
+            {(suggestions[currentTrackId] || []).map((s, i) => (
+              <button
+                key={i}
+                onClick={() => handleSend(s)}
+                class="bg-white/5 hover:bg-white/10 border border-white/5 text-[10px] text-slate-400 py-1 px-2.5 rounded-lg select-none cursor-pointer"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+
+          {/* Core Chat input */}
+          <div class="p-3 bg-[#05070a] border-t border-white/5 flex gap-2">
+            <input
+              type="text"
+              placeholder="Digite sua dúvida de lógica aqui..."
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && handleSend(input)}
+              class="flex-grow bg-white/5 focus:outline-none focus:border-indigo-500 border border-white/10 rounded-xl p-3 text-xs md:text-sm text-indigo-300"
+            />
+            <button
+              onClick={() => handleSend(input)}
+              class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold px-4 rounded-xl text-xs"
+            >
+              Enviar
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 12. MAIN APP ASSEMBLY
+    // ==========================================
+    const DEFAULT_PROGRESS = {
+      currentTrack: "javascript",
+      xp: 0,
+      streak: 1,
+      hearts: 5,
+      lastActiveDate: null,
+      unlockedModuleIds: ["js_m1"],
+      completedLessonIds: [],
+      achievements: []
+    };
+
+    function App() {
+      const [progress, setProgress] = useState(DEFAULT_PROGRESS);
+      const [currentView, setCurrentView] = useState("dashboard");
+      const [activeLesson, setActiveLesson] = useState(null);
+      const [levelUpData, setLevelUpData] = useState(null);
+
+      useEffect(() => {
+        try {
+          const stored = localStorage.getItem("codelingo_progress_v3");
+          if (stored) {
+            setProgress(JSON.parse(stored));
+          }
+        } catch (e) {
+          console.warn("Storage bloqueado.", e);
+        }
+      }, []);
+
+      const saveProgress = (newProgress) => {
+        const oldLvl = getLevelFromXP(progress.xp);
+        const newLvl = getLevelFromXP(newProgress.xp);
+
+        if (newLvl > oldLvl && progress.xp > 0) {
+          setLevelUpData({ oldLevel: oldLvl, newLevel: newLvl });
+          SoundEffects.playLevelUp();
+        }
+
+        setProgress(newProgress);
+        try {
+          localStorage.setItem("codelingo_progress_v3", JSON.stringify(newProgress));
+        } catch (e) {
+          console.error("Erro em salvar progresso.", e);
+        }
+      };
+
+      const handleSelectTrack = (trackId) => {
+        saveProgress({ ...progress, currentTrack: trackId });
+        SoundEffects.playSuccess();
+      };
+
+      const handleRefillHearts = () => {
+        if (progress.hearts === 5) {
+          alert("Garras cheias! Preserve seu XP.");
+          return;
+        }
+        if (progress.xp >= 25) {
+          saveProgress({ ...progress, hearts: 5, xp: progress.xp - 25 });
+          SoundEffects.playStreak();
+          alert("❤️ Encheu energia! -25 XP.");
+        } else {
+          // Free rapid recover quick code recap!
+          saveProgress({ ...progress, hearts: Math.min(5, progress.hearts + 1), xp: progress.xp + 10 });
+          SoundEffects.playSuccess();
+          alert("Você completou uma sessão rápida de revisão! +1 Coração recuperado e +10 XP creditados.");
+        }
+      };
+
+      const handleResetProgress = () => {
+        saveProgress(DEFAULT_PROGRESS);
+        setCurrentView("dashboard");
+        setActiveLesson(null);
+        SoundEffects.playStreak();
+      };
+
+      const handleCompleteLesson = (xpEarned, finalHearts) => {
+        if (!activeLesson) return;
+        const lessonId = activeLesson.lesson.id;
+        const currentCompletedList = progress.completedLessonIds.includes(lessonId)
+          ? progress.completedLessonIds
+          : [...progress.completedLessonIds, lessonId];
+
+        const todayStr = new Date().toISOString().split("T")[0];
+        let nextStreak = progress.streak;
+        if (progress.lastActiveDate && progress.lastActiveDate !== todayStr) {
+          nextStreak = progress.streak + 1;
+        }
+
+        saveProgress({
+          ...progress,
+          xp: progress.xp + xpEarned,
+          completedLessonIds: currentCompletedList,
+          hearts: finalHearts,
+          streak: nextStreak,
+          lastActiveDate: todayStr
+        });
+
+        setActiveLesson(null);
+        setCurrentView("dashboard");
+      };
+
+      const currentTrackSelected = TRACKS.find(t => t.id === progress.currentTrack) || TRACKS[0];
+
+      return (
+        <div class="pb-16 select-none" id="standalone-app-viewport">
+          
+          {activeLesson ? (
+            <LessonScreen
+              lesson={activeLesson.lesson}
+              module={activeLesson.module}
+              progress={progress}
+              onCompleteLesson={handleCompleteLesson}
+              onCancel={() => setActiveLesson(null) & SoundEffects.playError()}
+            />
+          ) : (
+            <>
+              <Header
+                tracks={TRACKS}
+                currentTrackId={progress.currentTrack}
+                progress={progress}
+                onSelectTrack={handleSelectTrack}
+                onRefillHearts={handleRefillHearts}
+                onResetProgress={handleResetProgress}
+                currentView={currentView}
+                onSwitchView={setCurrentView}
+              />
+
+              <main class="min-h-screen">
+                {currentView === "dashboard" && (
+                  <Dashboard
+                    currentTrack={currentTrackSelected}
+                    progress={progress}
+                    onStartLesson={(lesson, mod) => setActiveLesson({ lesson, module: mod })}
+                    onSwitchView={setCurrentView}
+                  />
+                )}
+
+                {currentView === "playground" && <Playground />}
+                
+                {currentView === "duel" && (
+                  <Duel
+                    progress={progress}
+                    onUpdateProgress={saveProgress}
+                    onBackToDashboard={() => setCurrentView("dashboard")}
+                  />
+                )}
+
+                {currentView === "chatbot" && <AITutor currentTrackId={progress.currentTrack} />}
+              </main>
+            </>
+          )}
+
+          {/* Level Up Notification Overlay */}
+          {levelUpData && (
+            <div class="fixed inset-0 bg-slate-950/85 flex items-center justify-center p-4 backdrop-blur-md z-50">
+              <ConfettiEffect />
+              <div class="w-full max-w-sm rounded-[32px] bg-[#0c0f24] border border-white/10 p-6 text-center shadow-2xl">
+                <Mascot emotion="excited" size={130} />
+                <h2 class="text-white font-display font-black text-2xl mt-4">Nível Aumentado! 🎉</h2>
+                <p class="text-xs text-indigo-400 font-extrabold uppercase mt-1">Parabéns pela dedicação cerebral!</p>
+                
+                <div class="my-5 flex items-center justify-center gap-4 text-slate-350">
+                  <div class="bg-white/5 border border-white/10 h-12 w-12 rounded-xl flex items-center justify-center text-sm font-bold">{levelUpData.oldLevel}</div>
+                  <span class="text-indigo-400">➜</span>
+                  <div class="bg-indigo-600 h-14 w-14 rounded-xl flex items-center justify-center text-lg font-black text-white shadow-lg shadow-indigo-500/20">{levelUpData.newLevel}</div>
+                </div>
+
+                <p class="text-xs text-slate-400 leading-relaxed font-bold mb-6">Codinho está orgulhoso! Seu cérebro de código aumentou exponencialmente.</p>
+                <button onClick={() => setLevelUpData(null)} class="w-full bg-indigo-500 hover:bg-indigo-400 py-3 rounded-2xl text-xs font-black text-white">Continuar Avanço!</button>
+              </div>
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 13. RENDER ALL INTO DOM
+    // ==========================================
+    const rootEl = document.getElementById("root");
+    const reactRoot = ReactDOM.createRoot(rootEl);
+    reactRoot.render(<App />);
+
+  </script>
+</body>
+</html>

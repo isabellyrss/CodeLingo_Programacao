@@ -1,0 +1,6 @@
+{
+  "name": "Duolingo de Programação",
+  "description": "Aprenda código de forma divertida e gamificada, com desafios práticos de JavaScript, Python e HTML/CSS, vidas, racha e inteligência artificial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
